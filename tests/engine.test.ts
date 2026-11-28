@@ -181,5 +181,13 @@ describe("engine", () => {
     await reply(1, "yes");
     expect(sent.find((m) => m.subject === "Creator outreach summary")?.body).toBe("INV-001 | CONFIRMED | 12000");
   });
+
+  it("lists every email it has sent, oldest first, in the outbox", async () => {
+    await engine.processUpload(await makeXlsx({ creators: [creatorRow(1), creatorRow(2)], invites: [inviteRow(1), inviteRow(2)] }));
+    await reply(1, "yes");
+    const box = await engine.outbox();
+    expect(box.map((m) => m.subject.slice(0, 9))).toEqual(["[INV-001]", "[INV-002]", "[INV-001]"]);
+    expect(box[0]).toMatchObject({ to: "c1@example.com" });
+  });
 });
 

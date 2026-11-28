@@ -147,5 +147,7 @@ export function makeEngine(deps: Deps) {
     await flush(mails);
   }
 
-  return { processUpload, handleReply, tick };
+  const outbox = () => deps.store.update((db) => db.sent.slice());
+
+  return { processUpload, handleReply, tick, outbox };
 }
