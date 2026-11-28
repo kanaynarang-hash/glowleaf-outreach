@@ -4,7 +4,7 @@ Goal: live Vercel link + public GitHub repo + demo video, submitted via the "AI 
 
 ## LIVE (verified 28 Nov)
 - Deployed link (public, no login, HTTP 200): https://glowleaf-outreach-lilac.vercel.app  (do NOT submit the -fb-4608 alias: it redirects to a Vercel login). Vercel project fb-4608/glowleaf-outreach, deployed from local source with the CLI.
-- GitHub (public): https://github.com/kanaynarang-hash/glowleaf-outreach (main = local HEAD ea48264, no secrets in it).
+- GitHub (public): https://github.com/kanaynarang-hash/glowleaf-outreach (no secrets in it). Live app redeployed 28 Nov from the same code as GitHub main 78af2d9 (header variants, timers on requests, cron); checked live afterwards.
 - Live test run: upload sample -> offers; "Can you do 12,000?" -> propose email; "Yes please" -> confirmed; exclusivity -> ESCALATION [INV-004]. State survives between requests (Neon). Test data (batch B1, invites INV-001..004) is still in the live database.
 - 79 tests pass (`npm test`); 3 DB tests need `RUN_DB_TESTS=1` outside the sandbox (1 of 3 passed on Kanay's run, 2 timed out at 5s; timeout since raised, not re-run; the live app proves the DB works).
 
