@@ -21,6 +21,13 @@ describe("ruleClassify (fallback when no AI key is set)", () => {
     ["Never contact me again", { kind: "optout" }],
     ["Sure, but I keep the usage rights", { kind: "special" }],
     ["Yes. Call me on 9876543210", { kind: "accept" }],
+    ["I charge 12k", { kind: "ask_fee", fee: 12000 }],
+    ["I don't want 15k, I want 20k", { kind: "unclear" }],
+    ["My normal fee is 30k, but 10k works", { kind: "unclear" }],
+    ["Somewhere between 12-15k", { kind: "unclear" }],
+    ["8k per reel", { kind: "unclear" }],
+    ["15k + GST", { kind: "unclear" }],
+    ["12000 works but I need 50% upfront", { kind: "unclear" }],
   ];
   for (const [text, want] of cases) it(`reads "${text}"`, () => expect(ruleClassify(text)).toMatchObject(want));
 
