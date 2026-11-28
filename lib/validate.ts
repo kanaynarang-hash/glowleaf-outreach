@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import type { Creator, Invite } from "./types";
 
-export type ParseResult = { ok: true; creators: Creator[]; invites: Invite[] } | { ok: false; errors: string[] };
+export type ParseResult = { ok: true; creators: Creator[]; invites: Invite[] } | { ok: false; errors: string[]; managerEmails: string[] };
 
 const CREATOR_COLS = ["creator_id", "name", "email", "niche", "standard_fee", "max_fee"];
 const INVITE_COLS = ["invite_id", "creator_id", "campaign", "deliverables", "post_deadline", "manager_email"];
@@ -47,7 +47,7 @@ export async function parseWorkbook(buf: Buffer | ArrayBuffer): Promise<ParseRes
   try {
     await wb.xlsx.load(buf as ExcelJS.Buffer);
   } catch {
-    return { ok: false, errors: ["This file is not a readable Excel (.xlsx) workbook."] };
+    return { ok: false, errors: ["This file is not a readable Excel (.xlsx) workbook."], managerEmails: [] };
   }
   const errors: string[] = [];
   const cRows = readSheet(wb, "Creators", CREATOR_COLS, errors);
@@ -87,5 +87,6 @@ export async function parseWorkbook(buf: Buffer | ArrayBuffer): Promise<ParseRes
     invites.push({ id, creatorId: r.creator_id, campaign: r.campaign, deliverables: r.deliverables, deadline: r.post_deadline, managerEmail: r.manager_email });
   }
 
-  return errors.length ? { ok: false, errors } : { ok: true, creators, invites };
+  const managerEmails = [...new Set((iRows ?? []).map((r) => r.manager_email).filter((e) => EMAIL.test(e)))];
+  return errors.length ? { ok: false, errors, managerEmails } : { ok: true, creators, invites };
 }

@@ -62,3 +62,12 @@ describe("parseWorkbook", () => {
     expect(await errorsOf(Buffer.from("not an excel file"))).toMatch(/excel/i);
   });
 });
+
+describe("parseWorkbook failure", () => {
+  it("returns the valid manager emails so the manager can be told what is wrong", async () => {
+    const buf = await makeXlsx({ creators: [["C001", "R", null, "S", 10000, 14000]] });
+    const r = await parseWorkbook(buf);
+    if (r.ok) throw new Error("expected errors");
+    expect(r.managerEmails).toEqual(["manager@example.com"]);
+  });
+});
