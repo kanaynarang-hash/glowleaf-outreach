@@ -8,6 +8,10 @@ Goal: live Vercel link + public GitHub repo + demo video, submitted via the "AI 
 - Live test run: upload sample -> offers; "Can you do 12,000?" -> propose email; "Yes please" -> confirmed; exclusivity -> ESCALATION [INV-004]. State survives between requests (Neon). Test data (batch B1, invites INV-001..004) is still in the live database.
 - 79 tests pass (`npm test`); 3 DB tests need `RUN_DB_TESTS=1` outside the sandbox (1 of 3 passed on Kanay's run, 2 timed out at 5s; timeout since raised, not re-run; the live app proves the DB works).
 
+## In progress (28 Nov, evening)
+- Pinterest-style frontend built and checked locally (masonry cards, red pill buttons, search filters emails, mobile OK). NOT yet deployed: needs Kanay to type "deploy to production" (a hook demands those words).
+- Real email to the school address (<personal-email>): his Resend account already has a verified domain familybridge.dosacrisps.in (3 months old, used by another project "FamilyBridge") and a Full-access key for it. Plan: new key "glowleaf-outreach" (Sending access, All domains), form filled in his Chrome, he clicks Add and pastes it. Then set in Vercel env: RESEND_API_KEY, MAIL_FROM (an address on that domain, his OK needed to use it), MAIL_ALLOW=<personal-email> (safe-list code + tests done; creators' addresses stay logged only). Without the domain, onboarding@resend.dev can only email the Resend account's own address (verified in Resend docs).
+
 ## Parked
 - Demo video (Kanay, 28 Nov: "park the video"). Do not raise again unless he does. Steps when he is ready: see item 1 below.
 
