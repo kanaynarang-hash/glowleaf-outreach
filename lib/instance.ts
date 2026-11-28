@@ -1,12 +1,13 @@
 import { classify } from "./classify";
 import { makeEngine } from "./engine";
 import { send } from "./mailer";
+import { pgStore } from "./pgstore";
 import { memoryStore } from "./store";
 
-// shortcut: state lives in server memory, so it is lost on restart and not shared between serverless instances. Swap memoryStore for a Postgres store before real use.
+// With DATABASE_URL the state lives in Postgres (Neon); without it, in server memory (lost on restart, local use only).
 const g = globalThis as unknown as { __engine?: ReturnType<typeof makeEngine> };
 export const engine = (g.__engine ??= makeEngine({
-  store: memoryStore(),
+  store: process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL, process.env.DB_TABLE) : memoryStore(),
   send,
   classify,
   reminderAfterSec: Number(process.env.REMINDER_AFTER_SEC) || 1800,
