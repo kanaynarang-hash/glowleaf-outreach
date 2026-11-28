@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { parseWorkbook } from "../lib/validate";
+import { makeXlsx } from "./helpers";
+
+const errorsOf = async (buf: Buffer) => {
+  const r = await parseWorkbook(buf);
+  if (r.ok) throw new Error("expected errors");
+  return r.errors.join("\n");
+};
+
+describe("parseWorkbook", () => {
+  it("parses a valid file into creators and invitations with numeric fees", async () => {
+    const r = await parseWorkbook(await makeXlsx({}));
+    if (!r.ok) throw new Error(r.errors.join(","));
+    expect(r.creators[0]).toMatchObject({ id: "C001", email: "riya@example.com", standardFee: 10000, maxFee: 14000 });
+    expect(r.invites[0]).toMatchObject({ id: "INV-001", creatorId: "C001", managerEmail: "manager@example.com", campaign: "Glow Serum Launch" });
+  });
+
+  it("names the missing sheet", async () => {
+    expect(await errorsOf(await makeXlsx({ invites: null }))).toMatch(/Invitations/);
+    expect(await errorsOf(await makeXlsx({ creators: null }))).toMatch(/Creators/);
+  });
+
+  it("flags an invitation for a creator who is not on the list", async () => {
+    const buf = await makeXlsx({ invites: [["INV-002", "C999", "X", "Y", "2026-12-15", "m@example.com"]] });
+    expect(await errorsOf(buf)).toMatch(/INV-002.*C999/);
+  });
+
+  it("flags a creator with no email", async () => {
+    const buf = await makeXlsx({ creators: [["C001", "Riya", null, "Skincare", 10000, 14000]] });
+    expect(await errorsOf(buf)).toMatch(/C001.*email/i);
+  });
+
+  it("flags an invitation with no manager email", async () => {
+    const buf = await makeXlsx({ invites: [["INV-001", "C001", "X", "Y", "2026-12-15", null]] });
+    expect(await errorsOf(buf)).toMatch(/INV-001.*manager/i);
+  });
+
+  it("flags a standard fee above the max fee and non-numeric fees", async () => {
+    expect(await errorsOf(await makeXlsx({ creators: [["C001", "R", "r@example.com", "S", 15000, 14000]] }))).toMatch(/C001.*fee/i);
+    expect(await errorsOf(await makeXlsx({ creators: [["C001", "R", "r@example.com", "S", "abc", 14000]] }))).toMatch(/C001.*fee/i);
+  });
+
+  it("flags an empty Invitations sheet and duplicate invite ids", async () => {
+    expect(await errorsOf(await makeXlsx({ invites: [] }))).toMatch(/no invitations/i);
+    const row = ["INV-001", "C001", "X", "Y", "2026-12-15", "m@example.com"];
+    expect(await errorsOf(await makeXlsx({ invites: [row, row] }))).toMatch(/duplicate.*INV-001/i);
+  });
+
+  it("reports every problem at once", async () => {
+    const buf = await makeXlsx({
+      creators: [["C001", "R", null, "S", 10000, 14000]],
+      invites: [["INV-001", "C404", "X", "Y", "2026-12-15", null]],
+    });
+    const msg = await errorsOf(buf);
+    expect(msg).toMatch(/email/i);
+    expect(msg).toMatch(/C404/);
+    expect(msg).toMatch(/manager/i);
+  });
+
+  it("rejects a file that is not an Excel workbook", async () => {
+    expect(await errorsOf(Buffer.from("not an excel file"))).toMatch(/excel/i);
+  });
+});
