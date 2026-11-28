@@ -60,6 +60,7 @@ export async function parseWorkbook(buf: Buffer | ArrayBuffer): Promise<ParseRes
       errors.push("A row on the Creators sheet has no creator_id.");
       continue;
     }
+    if (creators.some((c) => c.id === id)) errors.push(`Duplicate creator ID ${id}.`);
     if (!r.email) errors.push(`Creator ${id} has no email address.`);
     else if (!EMAIL.test(r.email)) errors.push(`Creator ${id} has an invalid email address "${r.email}".`);
     const standardFee = Number(r.standard_fee.replace(/,/g, ""));

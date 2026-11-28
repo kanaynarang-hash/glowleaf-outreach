@@ -1,28 +1,31 @@
 import type { Intent } from "./negotiate";
 
-const OPTOUT = /(don'?t|do not|never|stop|no more)\s+(email|contact|message|write)|unsubscribe|remove me|opt.?out/i;
+const OPTOUT = /^\s*(?:please\s+)?stop\b|(don'?t|do not|never|stop|no more)\s+(email|contact|message|write|send)|leave me alone|take me off|unsubscribe|remove me|opt.?out|(send|mail|email).{0,20}(any more|again)/i;
+const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
+const DATE = new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}(?:,?\\s+\\d{4})?|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`, "gi");
 const SPECIAL = /exclusiv|re-?use|repost|\bads?\b|whitelist|licen[cs]e|usage|paid media|rights to/i;
 const DECLINE = /not interested|no thanks|no thank you|no deal|(don'?t|do not) agree|not ok(ay)?\b|not happy|can'?t (do|make)|decline|\bpass\b|unable to|won'?t be able|^\s*(no|nope)\b/i;
 const QUESTION = /\?|\b(can|could|would|will) you\b|possible|any chance|how about|what about|if you can/i;
 const RANGE = /\d\s*(k\b)?\s*(-|–|—|to)\s*\d/i;
 const FEE_CONDITION = /per\s+(reel|video|story|stories|post|deliverable)|\bgst\b|\btax|plus|upfront|advance|\$|\busd\b|\bnet\b/i;
 const NOT_SURE = /not sure|unsure|maybe|let me think|think about/i;
-const ACCEPT = /\b(yes|yeah|yep|sure|agreed?|deal|sounds good|happy to|works for me|ok(ay)?|confirmed?|let'?s do it)\b/i;
+const ACCEPT = /\b(yes|yeah|yep|sure|agreed?|accept(ed)?|deal(?!\?)|sounds (good|great)|happy to|works for me|absolutely|definitely|count me in|i'?m in|go ahead|ok(ay)?|confirmed?|let'?s do it)\b/i;
 
 // Plain-word fallback, used when no AI key is set or the AI answers badly.
 export function ruleClassify(raw: string): Intent {
   // Ignore quoted earlier mail (lines starting with ">" and "On ... wrote:"), which repeats our own numbers and dates.
-  const text = raw.split(/\n\s*On .+wrote:/i)[0].split("\n").filter((l) => !l.trim().startsWith(">")).join("\n");
+  const text = raw.split(/\n\s*(?:On [\s\S]{0,200}?wrote:|-{2,}\s*Original Message|From:\s)/i)[0].split("\n").filter((l) => !l.trim().startsWith(">")).join("\n");
   if (OPTOUT.test(text)) return { kind: "optout" };
   if (SPECIAL.test(text)) return { kind: "special" };
   if (DECLINE.test(text)) return { kind: "decline" };
-  const digits = text.replace(/\d{4}-\d{2}-\d{2}/g, " ").replace(/\d{7,}/g, " ");
+  // Dates, phone numbers and a bare year (2024-2030, not written as a rupee amount) are not fees.
+  const digits = text.replace(DATE, " ").replace(/\d{4}-\d{2}-\d{2}/g, " ").replace(/\d{7,}/g, " ").replace(/(?<![₹\d,.])\b20(?:2[4-9]|30)\b(?!\s*(?:inr|rs))/gi, " ");
   const fees = [...digits.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/gi)].map((m) => Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1)).filter((f) => f >= 100);
   // Never commit to a fee when the reply names several amounts, a range, tax, a per-item rate or payment terms: ask instead.
   if (fees.length && (new Set(fees).size > 1 || RANGE.test(digits) || FEE_CONDITION.test(text))) return { kind: "unclear" };
   if (fees.length) return { kind: "ask_fee", fee: fees[0], firm: !QUESTION.test(text) };
   if (NOT_SURE.test(text)) return { kind: "unclear" };
-  if (ACCEPT.test(text)) return { kind: "accept" };
+  if (ACCEPT.test(text)) return QUESTION.test(text) || /\bbut\b/i.test(text) ? { kind: "unclear" } : { kind: "accept" };
   return { kind: "unclear" };
 }
 

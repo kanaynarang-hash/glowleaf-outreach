@@ -47,6 +47,11 @@ describe("parseWorkbook", () => {
     expect(await errorsOf(await makeXlsx({ invites: [row, row] }))).toMatch(/duplicate.*INV-001/i);
   });
 
+  it("flags a duplicate creator id", async () => {
+    const row = ["C001", "R", "r@example.com", "S", 10000, 14000];
+    expect(await errorsOf(await makeXlsx({ creators: [row, row] }))).toMatch(/duplicate.*C001/i);
+  });
+
   it("reports every problem at once", async () => {
     const buf = await makeXlsx({
       creators: [["C001", "R", null, "S", 10000, 14000]],

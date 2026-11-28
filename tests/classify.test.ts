@@ -31,6 +31,19 @@ describe("ruleClassify (fallback when no AI key is set)", () => {
     ["8k per reel", { kind: "unclear" }],
     ["15k + GST", { kind: "unclear" }],
     ["12000 works but I need 50% upfront", { kind: "unclear" }],
+    ["STOP", { kind: "optout" }],
+    ["Please stop", { kind: "optout" }],
+    ["leave me alone", { kind: "optout" }],
+    ["take me off your list", { kind: "optout" }],
+    ["do not send me any more mails", { kind: "optout" }],
+    ["Sounds good, I can post by 20 Dec 2026", { kind: "accept" }],
+    ["Sure, deadline Dec 20, 2026 works", { kind: "accept" }],
+    ["I accept", { kind: "accept" }],
+    ["Absolutely, count me in", { kind: "accept" }],
+    ["What's the deal?", { kind: "unclear" }],
+    ["Yes, but can you pay more?", { kind: "unclear" }],
+    ["yes\nOn Mon, 3 Nov 2026 at 10:00, Glowleaf\n<a@b.com> wrote:\nFee: 10000", { kind: "accept" }],
+    ["yes\n-----Original Message-----\nFee: 10000", { kind: "accept" }],
   ];
   for (const [text, want] of cases) it(`reads "${text}"`, () => expect(ruleClassify(text)).toMatchObject(want));
 
