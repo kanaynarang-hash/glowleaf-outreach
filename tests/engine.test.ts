@@ -170,4 +170,16 @@ describe("engine", () => {
     await e.tick();
     expect(out.filter((m) => m.subject === "Creator outreach summary")).toHaveLength(1);
   });
+
+  it("answers a question about a fee with a proposal, then confirms on their yes", async () => {
+    engine = makeEngine({ store: memoryStore(), send: async (m) => void sent.push(m), classify: async (t) => (t === "can you do 12000?" ? { kind: "ask_fee", fee: 12000, firm: false } : { kind: "accept" }), now: () => clock, reminderAfterSec: 600 });
+    await engine.processUpload(await makeXlsx({ creators: [creatorRow(1)], invites: [inviteRow(1)] }));
+    sent.length = 0;
+    await reply(1, "can you do 12000?");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toMatch(/reply yes/i);
+    await reply(1, "yes");
+    expect(sent.find((m) => m.subject === "Creator outreach summary")?.body).toBe("INV-001 | CONFIRMED | 12000");
+  });
 });
+

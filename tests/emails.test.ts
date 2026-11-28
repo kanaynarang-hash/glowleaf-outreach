@@ -6,7 +6,7 @@ const invite = { id: "INV-001", creatorId: "C001", campaign: "Glow Serum Launch"
 
 describe("emails", () => {
   it("starts every creator email subject with the invite ID", () => {
-    for (const a of [{ kind: "offer", fee: 10000 }, { kind: "counter", fee: 14000 }, { kind: "confirm", fee: 12000 }, { kind: "clarify" }, { kind: "reminder" }, { kind: "decline" }] as const) {
+    for (const a of [{ kind: "offer", fee: 10000 }, { kind: "counter", fee: 14000 }, { kind: "propose", fee: 12000 }, { kind: "confirm", fee: 12000 }, { kind: "clarify" }, { kind: "reminder" }, { kind: "decline" }] as const) {
       const m = creatorEmail(invite, creator, a);
       expect(m.subject.startsWith("[INV-001]")).toBe(true);
       expect(m.to).toBe("riya@example.com");
@@ -23,6 +23,12 @@ describe("emails", () => {
   it("states the fee in the counter and the confirmation", () => {
     expect(creatorEmail(invite, creator, { kind: "counter", fee: 14000 }).body).toContain("14000");
     expect(creatorEmail(invite, creator, { kind: "confirm", fee: 12000 }).body).toContain("12000");
+  });
+
+  it("asks the creator to reply yes when agreeing to a fee they asked about", () => {
+    const m = creatorEmail(invite, creator, { kind: "propose", fee: 12000 });
+    expect(m.body).toContain("12000");
+    expect(m.body).toMatch(/reply yes/i);
   });
 
   it("sends the escalation to the manager with the exact subject", () => {

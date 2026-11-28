@@ -13,11 +13,13 @@ export type InviteState = {
 };
 
 // What the AI reads out of a creator's reply. It never decides anything; the code below does.
-export type Intent = { kind: "accept" | "ask_fee" | "decline" | "unclear" | "optout" | "special"; fee?: number | null };
+// firm: false means the fee was asked as a question ("can you do 12k?"), so it is not yet a yes.
+export type Intent = { kind: "accept" | "ask_fee" | "decline" | "unclear" | "optout" | "special"; fee?: number | null; firm?: boolean };
 
 export type Action =
   | { kind: "confirm"; fee: number }
   | { kind: "counter"; fee: number }
+  | { kind: "propose"; fee: number }
   | { kind: "clarify" }
   | { kind: "reminder" }
   | { kind: "decline" }
@@ -54,6 +56,7 @@ export function onReply(s: InviteState, c: Creator, intent: Intent): Result {
     case "ask_fee": {
       const fee = intent.fee;
       if (fee == null || !(fee > 0)) return onReply(s, c, { kind: "unclear" });
+      if (fee <= c.maxFee && intent.firm === false) return { state: { ...s, offeredFee: fee }, actions: [{ kind: "propose", fee }] };
       if (fee <= c.maxFee) return { state: { ...s, status: "CONFIRMED", agreedFee: fee, offeredFee: fee }, actions: [{ kind: "confirm", fee }] };
       if (s.counterUsed) return { state: { ...s, status: "DECLINED" }, actions: [{ kind: "decline" }] };
       return { state: { ...s, counterUsed: true, offeredFee: c.maxFee }, actions: [{ kind: "counter", fee: c.maxFee }] };

@@ -5,6 +5,7 @@ export type Mail = { to: string; subject: string; body: string };
 export type CreatorAction =
   | { kind: "offer"; fee: number }
   | { kind: "counter"; fee: number }
+  | { kind: "propose"; fee: number }
   | { kind: "confirm"; fee: number }
   | { kind: "clarify" }
   | { kind: "reminder" }
@@ -21,6 +22,8 @@ export function creatorEmail(inv: Invite, c: Creator, a: CreatorAction): Mail {
       return { to: c.email, subject: `${tag} Collaboration offer: ${inv.campaign}`, body: `${hi}We would love to work with you.\n\n${brief}\nFee: ${a.fee}\n\nWould you be happy to go ahead at this fee? Just reply with your answer.${bye}` };
     case "counter":
       return { to: c.email, subject: `${tag} Re: ${inv.campaign}`, body: `${hi}Thank you for coming back to us. The most we can offer is ${a.fee}.\n\nIf that works for you, please reply yes.${bye}` };
+    case "propose":
+      return { to: c.email, subject: `${tag} Re: ${inv.campaign}`, body: `${hi}Yes, we can do ${a.fee}.\n\nPlease reply yes to confirm, and we will lock it in.${bye}` };
     case "confirm":
       return { to: c.email, subject: `${tag} Confirmed: ${inv.campaign}`, body: `${hi}Great, it is agreed at a fee of ${a.fee}.\n\n${brief}${bye}` };
     case "clarify":

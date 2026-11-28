@@ -99,4 +99,17 @@ describe("negotiation rules", () => {
     const gone = onTimeout(onTimeout(start(creator)).state).state;
     expect(onReply(gone, creator, { kind: "accept" })).toEqual({ state: gone, actions: [] });
   });
+
+  it("agrees to a question about a fee within the max but waits for the creator's yes", () => {
+    const r = onReply(start(creator), creator, { kind: "ask_fee", fee: 12000, firm: false });
+    expect(r.state).toMatchObject({ status: "AWAITING", offeredFee: 12000, agreedFee: null });
+    expect(r.actions).toEqual([{ kind: "propose", fee: 12000 }]);
+    expect(onReply(r.state, creator, { kind: "accept" }).state).toMatchObject({ status: "CONFIRMED", agreedFee: 12000 });
+  });
+
+  it("still counters at the max when a question asks for more than the max", () => {
+    const r = onReply(start(creator), creator, { kind: "ask_fee", fee: 20000, firm: false });
+    expect(r.actions).toEqual([{ kind: "counter", fee: 14000 }]);
+  });
 });
+
