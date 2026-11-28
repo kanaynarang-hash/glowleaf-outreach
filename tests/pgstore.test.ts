@@ -20,7 +20,8 @@ const open = () => {
   return s;
 };
 
-describe.skipIf(!url || !process.env.RUN_DB_TESTS)("pgStore", () => {
+// Each new connection to the database (Ohio) takes seconds from India, so give these tests room.
+describe.skipIf(!url || !process.env.RUN_DB_TESTS)("pgStore", { timeout: 60_000 }, () => {
   afterAll(async () => {
     await stores[0]?.drop();
     await Promise.all(stores.map((s) => s.close()));
