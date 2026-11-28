@@ -1,24 +1,22 @@
-# Handoff: Glowleaf outreach app (AI Mid-Term, Section B) · 28 Nov 2026 ~3:35 pm IST · branch master (local git, no remote yet) · school account
+# Handoff: Glowleaf outreach app (AI Mid-Term, Section B) · 28 Nov 2026 ~4:15 pm IST · branch main (= GitHub) · school account
 
-Goal: web app on Vercel + public GitHub repo + demo video, submitted via the "AI Mid Term Submission" Google Form. Deadline: 30 Nov 11:59 PM (announcement); the rubrics doc says 29 Nov, so aim for the 29th. Brief: Drive folder "Section B" (Glowleaf PDF + Glowleaf_Input_Template.xlsx).
+Goal: live Vercel link + public GitHub repo + demo video, submitted via the "AI Mid Term Submission" Google Form. Deadline: 30 Nov 11:59 PM (announcement); the rubrics doc says 29 Nov, so aim for the 29th.
 
-## Done and tested (79 tests pass, +3 DB tests skipped, `npm test`; `next build` passes; full flow checked locally with curl)
-- lib/validate.ts: Excel checks (missing sheet/column, unknown creator, no creator email, no manager email, fee problems, duplicate IDs). A bad file emails the manager and sends nothing to creators.
-- lib/negotiate.ts: pure rules (max fee never exceeded, one counter, one clarification, one reminder, opt-out, escalation).
-- lib/engine.ts: upload, replies, timers (tick), exactly one summary per manager per batch.
-- lib/emails.ts, classify.ts (AI via LLM_API_KEY + LLM_MODEL, else regex fallback), mailer.ts (Resend via RESEND_API_KEY + MAIL_FROM, else dry-run log).
-- API: GET /api/outbox, POST /api/upload (form field "file"), POST /api/inbound {from,subject,text}, GET/POST /api/tick. Page: upload form.
-- sample/Glowleaf_Sample.xlsx for demos.
+## LIVE (verified 28 Nov)
+- Deployed link (public, no login, HTTP 200): https://glowleaf-outreach-lilac.vercel.app  (do NOT submit the -fb-4608 alias: it redirects to a Vercel login). Vercel project fb-4608/glowleaf-outreach, deployed from local source with the CLI.
+- GitHub (public): https://github.com/kanaynarang-hash/glowleaf-outreach (main = local HEAD ea48264, no secrets in it).
+- Live test run: upload sample -> offers; "Can you do 12,000?" -> propose email; "Yes please" -> confirmed; exclusivity -> ESCALATION [INV-004]. State survives between requests (Neon). Test data (batch B1, invites INV-001..004) is still in the live database.
+- 79 tests pass (`npm test`); 3 DB tests need `RUN_DB_TESTS=1` outside the sandbox (1 of 3 passed on Kanay's run, 2 timed out at 5s; timeout since raised, not re-run; the live app proves the DB works).
 
-## Not done (next, in order)
-1. Reviewer FAIL on 28 Nov was fixed test-first (negation, quoted numbers, opt-out on settled/other invites, send retries). Left open on purpose: public endpoints have no secret (the grader script must reach them); duplicate-webhook dedupe by Message-ID; `findEntry` falls back to a non-matching sender.
-2. Durable state: DONE in code (lib/pgstore.ts, used when DATABASE_URL is set). Neon project "glowleaf-outreach" (id patient-night-89141597, AWS US East 2, free plan) created in the personal Neon account; DATABASE_URL is only in glowleaf/.env.local (0600, git-ignored). NOT VERIFIED: the sandbox cannot reach Postgres, so tests/pgstore.test.ts has not run. Check outside the sandbox: `cd glowleaf && RUN_DB_TESTS=1 npx vitest run tests/pgstore.test.ts`. At deploy, add DATABASE_URL to the Vercel project env.
-3. Real email: Kanay has NO domain (28 Nov), so Resend inbound/own-domain sending is out. Default is dry-run + GET /api/outbox (every email the app sends) for the demo and any checker. Optional later: Gmail App Password via SMTP/IMAP (nodemailer/imapflow, as in his earlier sprinto-outreach app); his choice of which Gmail.
-4. Timers: Vercel Hobby cron is once a day, so call /api/tick from QStash or an external cron; REMINDER_AFTER_SEC (default 1800) is the knob.
-5. DECIDED without asking Shyamal (Kanay cannot ask him, 28 Nov): upload = Excel file (form field "file" or raw body); creator replies = real email via Resend webhook (to build) plus POST /api/inbound JSON. A creator who STATES a fee up to the max ("I'll do it for 12000") is confirmed at once; one who ASKS ("can you do 12000?") gets "reply yes to confirm" and is confirmed on their yes. Risk to mention in the demo: the grader's exact reply format is unknown.
-6. GitHub public repo, Vercel deploy (no login wall), demo video in own voice, then submit the form. Kanay signs in, records and submits.
+## Kanay still has to do
+1. Record the demo video in his own voice (20 marks): open the live link, upload sample/Glowleaf_Sample.xlsx, show Emails sent, type creator replies in box 2, show the summary email. Set it viewable by anyone with the link.
+2. Open the repo and the deployed link in a private window to check they load without login.
+3. Submit the Google Form (Email, Name, Mesa email, Section B, Deployed link, GitHub link, Demo video link).
 
-## Notes
-- Unchecked: Ultron's QStash/plus-address claims (QStash delays checked in docs; plus-address not).
-- Weekly usage was 92% at 3:30 pm (resets 1:30 am IST on 29 Nov; re-check with `get_usage`). Handoff rule fires at 95%.
-- Replies go to an AI provider if LLM keys are set (creator reply text only).
+## Open / risks
+- Real email is off (no domain): emails are logged and shown at /api/outbox; the grader's exact reply format is unknown (replies via POST /api/inbound or the page).
+- /api/tick must be called on a timer for reminders/NO_RESPONSE (Vercel Hobby cron is once a day). Default reminder 1800 s (REMINDER_AFTER_SEC).
+- Public endpoints have no secret (grader must reach them). No dedupe by Message-ID.
+- AI reply reading needs LLM_API_KEY + LLM_MODEL in Vercel env; without them a plain-word fallback is used.
+- Secrets live only in glowleaf/.env.local, .env.vercel (0600, git-ignored). Vercel token glowleaf-deploy expires 5 Dec; revoke after submission. Neon project glowleaf-outreach (id patient-night-89141597).
+- GitHub PAT was not created (needed email verification); pushing works through the Keychain login.
