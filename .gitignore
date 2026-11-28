@@ -4,3 +4,4 @@ node_modules
 *.tsbuildinfo
 !.env.example
 .vercel
+sample/Glowleaf_Demo_Gmail.xlsx
