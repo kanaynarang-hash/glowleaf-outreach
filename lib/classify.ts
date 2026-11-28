@@ -35,6 +35,9 @@ const KINDS = ["accept", "ask_fee", "decline", "unclear", "optout", "special"];
 export async function classify(text: string, ctx: { offeredFee: number }): Promise<Intent> {
   const { LLM_API_KEY: key, LLM_MODEL: model, LLM_API_URL: url = "https://openrouter.ai/api/v1/chat/completions" } = process.env;
   if (!key || !model) return ruleClassify(text);
+  // Opt-outs and exclusivity/reuse mentions are decided by plain rules first: the model must never override them, even inside a "yes".
+  const rule = ruleClassify(text);
+  if (rule.kind === "optout" || rule.kind === "special") return rule;
   try {
     const res = await fetch(url, {
       method: "POST",

@@ -44,4 +44,15 @@ describe("classify with an AI model", () => {
     expect(body.model).toBe("test/model");
     expect(JSON.stringify(body)).not.toContain("test-key");
   });
+
+  it("never lets the model override an opt-out request, even inside a yes", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply('{"kind":"accept","fee":null,"firm":false}')));
+    expect((await classify("Yes 10000 works. Also please remove me from your mailing list afterwards.", { offeredFee: 10000 })).kind).toBe("optout");
+  });
+
+  it("never lets the model turn an exclusivity or reuse mention into a fee deal", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply('{"kind":"ask_fee","fee":25000,"firm":true}')));
+    expect((await classify("I would love to, maybe 20k if you add exclusivity", { offeredFee: 10000 })).kind).toBe("special");
+  });
 });
+
