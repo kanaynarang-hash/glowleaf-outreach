@@ -71,3 +71,18 @@ describe("parseWorkbook failure", () => {
     expect(r.managerEmails).toEqual(["manager@example.com"]);
   });
 });
+
+describe("parseWorkbook header variants", () => {
+  it("accepts headers written with spaces, capitals or dashes", async () => {
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    const c = wb.addWorksheet(" creators ");
+    c.addRow(["Creator ID", "Name", "Email", "Niche", "Standard Fee", "Max-Fee"]);
+    c.addRow(["C001", "Riya Kapoor", "riya@example.com", "Skincare", 10000, 14000]);
+    const i = wb.addWorksheet("INVITATIONS");
+    i.addRow(["Invite ID", "Creator ID", "Campaign", "Deliverables", "Post Deadline", "Manager Email"]);
+    i.addRow(["INV-001", "C001", "Glow", "1 Reel", "2026-12-15", "m@example.com"]);
+    const r = await parseWorkbook(Buffer.from(await wb.xlsx.writeBuffer()));
+    expect(r.ok).toBe(true);
+  });
+});

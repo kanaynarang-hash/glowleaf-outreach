@@ -27,7 +27,7 @@ function readSheet(wb: ExcelJS.Workbook, name: string, cols: string[], errors: s
     return null;
   }
   const header = new Map<string, number>();
-  ws.getRow(1).eachCell((c, i) => header.set(text(c.value).toLowerCase(), i));
+  ws.getRow(1).eachCell((c, i) => header.set(text(c.value).toLowerCase().replace(/[\s-]+/g, "_"), i));
   const missing = cols.filter((c) => !header.has(c));
   if (missing.length) {
     errors.push(`The "${name}" sheet is missing the column(s): ${missing.join(", ")}.`);
