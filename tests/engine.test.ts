@@ -118,4 +118,56 @@ describe("engine", () => {
     await engine.tick();
     expect(sent).toHaveLength(0);
   });
+
+  it("honours an opt-out that arrives after the invitation was settled", async () => {
+    await engine.processUpload(await makeXlsx({ creators: [creatorRow(1)], invites: [inviteRow(1)] }));
+    await reply(1, "yes");
+    await reply(1, "stop");
+    sent.length = 0;
+    await engine.processUpload(await makeXlsx({ creators: [creatorRow(1)], invites: [inviteRow(1)] }));
+    expect(sent.filter((m) => m.to === "c1@example.com")).toHaveLength(0);
+  });
+
+  it("closes every waiting invitation of a creator who opts out", async () => {
+    await engine.processUpload(
+      await makeXlsx({ creators: [creatorRow(1)], invites: [inviteRow(1), ["INV-009", "C001", "Second", "1 Reel", "2026-12-20", "m@example.com"]] }),
+    );
+    await reply(1, "stop");
+    sent.length = 0;
+    clock += 601_000;
+    await engine.tick();
+    expect(sent.filter((m) => m.to === "c1@example.com")).toHaveLength(0);
+    const summary = sent.find((m) => m.subject === "Creator outreach summary");
+    expect(summary).toBeUndefined(); // the summary already went out when the last invitation closed
+  });
+
+  it("matches a sender written as Name <address>", async () => {
+    await engine.processUpload(await makeXlsx({ creators: [creatorRow(1)], invites: [inviteRow(1)] }));
+    sent.length = 0;
+    await reply(1, "yes", "Creator One <C1@Example.com>");
+    expect(sent.find((m) => m.subject === "Creator outreach summary")?.body).toBe("INV-001 | CONFIRMED | 10000");
+  });
+
+  it("retries an email that failed to send on the next tick", async () => {
+    let fail = true;
+    const out: Mail[] = [];
+    const e = makeEngine({
+      store: memoryStore(),
+      send: async (m) => {
+        if (fail && m.subject === "Creator outreach summary") throw new Error("down");
+        out.push(m);
+      },
+      classify: async () => ({ kind: "accept" }),
+      now: () => clock,
+      reminderAfterSec: 600,
+    });
+    await e.processUpload(await makeXlsx({ creators: [creatorRow(1)], invites: [inviteRow(1)] }));
+    await e.handleReply({ from: "c1@example.com", subject: "[INV-001]", text: "yes" });
+    expect(out.some((m) => m.subject === "Creator outreach summary")).toBe(false);
+    fail = false;
+    await e.tick();
+    expect(out.filter((m) => m.subject === "Creator outreach summary")).toHaveLength(1);
+    await e.tick();
+    expect(out.filter((m) => m.subject === "Creator outreach summary")).toHaveLength(1);
+  });
 });

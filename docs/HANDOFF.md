@@ -1,0 +1,24 @@
+# Handoff: Glowleaf outreach app (AI Mid-Term, Section B) · 28 Nov 2026 ~3:35 pm IST · branch master (local git, no remote yet) · school account
+
+Goal: web app on Vercel + public GitHub repo + demo video, submitted via the "AI Mid Term Submission" Google Form. Deadline: 30 Nov 11:59 PM (announcement); the rubrics doc says 29 Nov, so aim for the 29th. Brief: Drive folder "Section B" (Glowleaf PDF + Glowleaf_Input_Template.xlsx).
+
+## Done and tested (51 tests pass, `npm test`; `next build` passes; full flow checked locally with curl)
+- lib/validate.ts: Excel checks (missing sheet/column, unknown creator, no creator email, no manager email, fee problems, duplicate IDs). A bad file emails the manager and sends nothing to creators.
+- lib/negotiate.ts: pure rules (max fee never exceeded, one counter, one clarification, one reminder, opt-out, escalation).
+- lib/engine.ts: upload, replies, timers (tick), exactly one summary per manager per batch.
+- lib/emails.ts, classify.ts (AI via LLM_API_KEY + LLM_MODEL, else regex fallback), mailer.ts (Resend via RESEND_API_KEY + MAIL_FROM, else dry-run log).
+- API: POST /api/upload (form field "file"), POST /api/inbound {from,subject,text}, GET/POST /api/tick. Page: upload form.
+- sample/Glowleaf_Sample.xlsx for demos.
+
+## Not done (next, in order)
+1. Reviewer result (subagent run 28 Nov): fix anything it flagged.
+2. Durable state: lib/instance.ts uses memory (lost on restart, not shared between Vercel instances). Needs a Postgres store (Neon/Supabase) implementing `Store.update`.
+3. Real email: Resend needs an API key and a domain with an MX record for inbound; the `email.received` webhook sends metadata only (body needs a second fetch). Plus-address trick NOT verified.
+4. Timers: Vercel Hobby cron is once a day, so call /api/tick from QStash or an external cron; REMINDER_AFTER_SEC (default 1800) is the knob.
+5. Ask Shyamal how the test script sends the Excel and creator replies (not stated in the brief).
+6. GitHub public repo, Vercel deploy (no login wall), demo video in own voice, then submit the form. Kanay signs in, records and submits.
+
+## Notes
+- Unchecked: Ultron's QStash/plus-address claims (QStash delays checked in docs; plus-address not).
+- Weekly usage was 92% at 3:30 pm (resets 1:30 am IST on 29 Nov; re-check with `get_usage`). Handoff rule fires at 95%.
+- Replies go to an AI provider if LLM keys are set (creator reply text only).
