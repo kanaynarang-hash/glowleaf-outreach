@@ -1,6 +1,7 @@
 import type { Mail } from "./emails";
 
-// MAIL_ALLOW is a comma-separated safe-list. When set, real emails go only to those addresses; everyone else is just logged.
+// Optional MAIL_ALLOW safe-list (leave it unset in production: the emails go to whatever addresses the uploaded Excel holds).
+// When set, real emails go only to those addresses; everyone else is just logged.
 // An entry like "@mesaschool.co" allows everyone at that domain and its sub-domains.
 export const allowed = (to: string, list: string | undefined) => {
   if (!list?.trim()) return true;

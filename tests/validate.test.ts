@@ -98,3 +98,16 @@ describe("parseWorkbook sheet names", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe("parseWorkbook size limit", () => {
+  const many = (n: number) => ({
+    creators: Array.from({ length: n }, (_, i) => [`C${i + 1}`, `Creator ${i + 1}`, `c${i + 1}@example.com`, "Skincare", 10000, 14000]),
+    invites: Array.from({ length: n }, (_, i) => [`INV-${i + 1}`, `C${i + 1}`, "Glow Serum Launch", "1 Reel", "2026-12-15", "m@example.com"]),
+  });
+  it("accepts 100 invitations", async () => expect((await parseWorkbook(await makeXlsx(many(100)))).ok).toBe(true));
+  it("rejects 101 invitations with a clear message and sends nothing", async () => {
+    const r = await parseWorkbook(await makeXlsx(many(101)));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join(" ")).toMatch(/at most 100/i);
+  });
+});

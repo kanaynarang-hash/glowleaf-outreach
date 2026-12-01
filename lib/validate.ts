@@ -5,6 +5,7 @@ export type ParseResult = { ok: true; creators: Creator[]; invites: Invite[] } |
 
 const CREATOR_COLS = ["creator_id", "name", "email", "niche", "standard_fee", "max_fee"];
 const INVITE_COLS = ["invite_id", "creator_id", "campaign", "deliverables", "post_deadline", "manager_email"];
+const MAX_INVITES = 100; // a campaign has 12 to 15 creators; this only stops a public upload from mailing thousands
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Excel cells can hold hyperlinks, rich text, formulas or dates; reduce them all to plain text.
@@ -79,6 +80,7 @@ export async function parseWorkbook(buf: Buffer | ArrayBuffer): Promise<ParseRes
   const invites: Invite[] = [];
   const seen = new Set<string>();
   if (iRows && iRows.length === 0) errors.push("The Invitations sheet has no invitations.");
+  if (iRows && iRows.length > MAX_INVITES) errors.push(`The Invitations sheet has ${iRows.length} invitations; at most ${MAX_INVITES} are allowed in one file.`);
   for (const r of iRows ?? []) {
     const id = r.invite_id;
     if (!id) {
