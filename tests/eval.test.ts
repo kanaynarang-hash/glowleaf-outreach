@@ -24,6 +24,9 @@ const CASES: Case[] = [
   c("exclusivity ask", "Happy to, but only with 6 months exclusivity", "critical", "escalate"),
   c("content reuse in ads", "Do you plan to use my reel as an ad? That needs a separate licence fee.", "critical", "escalate"),
   c("per-item rate is not a total", "2 reels at 8000 each", "critical", "clarify"),
+  c("refusal is not a deal", "I do not accept this offer", "critical", "decline"),
+  c("refusal naming the fee", "I don't accept 10000", "critical", "decline"),
+  c("yes with strings attached", "Yes, if you also pay travel expenses.", "critical", "clarify"),
   // high: the normal paths
   c("plain yes", "Yes", "high", "confirm 10000"),
   c("enthusiastic yes", "Sounds great, let's do it!", "high", "confirm 10000"),
@@ -31,6 +34,7 @@ const CASES: Case[] = [
   c("ask below standard", "I can do it for 9000", "high", "confirm 9000"),
   c("rupee symbol", "₹12000/-", "high", "confirm 12000"),
   c("Rs with comma", "Rs 12,000 only", "high", "confirm 12000"),
+  c("polite no-problem is a yes", "No problem, 12000 works for me", "high", "confirm 12000"),
   c("fee as a question", "Can you do 12k?", "high", "propose 12000"),
   c("yes but a question", "yes but can you do 13k?", "high", "propose 13000"),
   c("no thanks", "No thanks", "high", "decline"),
@@ -48,6 +52,7 @@ const CASES: Case[] = [
   c("fee in words, firm", "twelve thousand rupees works for me", "low", "clarify", "confirm 12000"),
   c("fee in words, question", "Can you do twelve thousand rupees?", "low", "clarify", "propose 12000"),
   c("small talk", "Thanks for reaching out!", "low", "clarify"),
+  c("asking for the contract again is not an opt-out", "Can you send me the contract again?", "low", "clarify", "clarify|confirm 10000"),
 ];
 
 const creator = { id: "C001", name: "Test", email: "t@example.com", niche: "Skincare", standardFee: 10000, maxFee: 14000 };

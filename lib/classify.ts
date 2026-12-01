@@ -1,10 +1,12 @@
 import type { Intent } from "./negotiate";
 
-const OPTOUT = /^\s*(?:please\s+)?stop\b|(don'?t|do not|never|stop|no more)\s+(email|contact|message|write|send)|leave me alone|take me off|unsubscribe|remove me|opt.?out|(send|mail|email).{0,20}(any more|again)/i;
+const OPTOUT = /^\s*(?:please\s+)?stop\b|(don'?t|do not|never|stop|no more)\s+(email|contact|message|write|send)|leave me alone|take me off|unsubscribe|remove me|opt.?out|(any ?more|no more)\s+(emails?|mails?|messages?)/i;
 const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
 const DATE = new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}(?:,?\\s+\\d{4})?|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`, "gi");
 const SPECIAL = /exclusiv|re-?use|repost|\bads?\b|whitelist|licen[cs]e|usage|paid media|rights to/i;
-const DECLINE = /not interested|no thanks|no thank you|no deal|(don'?t|do not) agree|not ok(ay)?\b|not happy|can'?t (do|make)|decline|\bpass\b|unable to|won'?t be able|^\s*(no|nope)\b/i;
+const DECLINE = /not interested|no thanks|no thank you|no deal|(don'?t|do not) agree|not ok(ay)?\b|not happy|can'?t (do|make)|decline|\bpass\b|unable to|won'?t be able|^\s*(no|nope)\b(?!\s+(problem|worr|issue|concern|doubt|objection))/i;
+const NEG_ACCEPT = /\b(don'?t|do not|doesn'?t|does not|can'?t|cannot|won'?t|will not|wouldn'?t|not)\s+(accept|agree|take|go for|go ahead|work|want)/i; // a refusal, never a yes, even when it names a fee
+const CONDITION = /\b(unless|provided|as long as|subject to|on condition|depends on|only if|if you (also|add|pay|cover|include|provide|send|ship|give|agree|are|will|don'?t|do not))\b/i; // a yes with strings attached is not a deal
 const QUESTION = /\?|\b(can|could|would|will) you\b|possible|any chance|how about|what about|if you can/i;
 const RANGE = /\d\s*(k\b)?\s*(-|–|—|to)\s*\d/i;
 const FEE_CONDITION = /per\s+(reel|video|story|stories|post|deliverable)|\beach\b|\ba\s+(reel|video|story|post)\b|\/\s*(reel|video|story|post)|\bgst\b|\btax|plus|upfront|advance|\$|\busd\b|\bnet\b/i;
@@ -41,9 +43,11 @@ export function ruleClassify(raw: string): Intent {
   const text = unquote(raw);
   if (OPTOUT.test(text)) return { kind: "optout" };
   if (SPECIAL.test(text)) return { kind: "special" };
+  // "I don't accept 10000" is a no; add a question or a second fee ("... can you do 12000?") and it is a counter, so ask again.
+  if (NEG_ACCEPT.test(text)) return parseFees(text).fees.length > 1 || QUESTION.test(text) ? { kind: "unclear" } : { kind: "decline" };
   if (DECLINE.test(text)) return { kind: "decline" };
   const { fees, conflict } = parseFees(text);
-  if (conflict) return { kind: "unclear" };
+  if (conflict || CONDITION.test(text)) return { kind: "unclear" };
   if (fees.length) return { kind: "ask_fee", fee: fees[0], firm: !QUESTION.test(text) };
   if (NOT_SURE.test(text) || NUMBER_WORDS.test(text)) return { kind: "unclear" };
   if (ACCEPT.test(text)) return QUESTION.test(text) || /\bbut\b/i.test(text) ? { kind: "unclear" } : { kind: "accept" };
