@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { emptyDB, type DB, type Store } from "./store";
+import { emptyDB, withDefaults, type DB, type Store } from "./store";
 
 // The whole app state is one JSON row. update() locks that row, so parallel requests (even on different serverless instances) queue up and none are lost.
 export function pgStore(url: string, table = "glowleaf_state") {
@@ -17,9 +17,11 @@ export function pgStore(url: string, table = "glowleaf_state") {
       const c = await pool.connect();
       try {
         await c.query("BEGIN");
-        const db: DB = (await c.query(`SELECT data FROM ${table} WHERE id = 1 FOR UPDATE`)).rows[0].data;
+        const db: DB = withDefaults((await c.query(`SELECT data FROM ${table} WHERE id = 1 FOR UPDATE`)).rows[0].data);
+        const before = JSON.stringify(db);
         const out = fn(db);
-        await c.query(`UPDATE ${table} SET data = $1 WHERE id = 1`, [JSON.stringify(db)]);
+        const after = JSON.stringify(db);
+        if (after !== before) await c.query(`UPDATE ${table} SET data = $1 WHERE id = 1`, [after]); // reads (health, log, polling) write nothing
         await c.query("COMMIT");
         return out;
       } catch (e) {

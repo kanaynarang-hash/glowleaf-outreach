@@ -11,4 +11,5 @@ export const engine = (g.__engine ??= makeEngine({
   send,
   classify,
   reminderAfterSec: Number(process.env.REMINDER_AFTER_SEC) || 1800,
+  aiDailyCap: process.env.LLM_DAILY_CALLS ? Number(process.env.LLM_DAILY_CALLS) : 300, // "0" switches the AI off
 }));

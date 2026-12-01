@@ -20,14 +20,20 @@ function text(v: ExcelJS.CellValue): string {
   return String(v).trim();
 }
 
+const headerOf = (ws: ExcelJS.Worksheet) => {
+  const header = new Map<string, number>();
+  ws.getRow(1).eachCell((c, i) => header.set(text(c.value).toLowerCase().replace(/[\s-]+/g, "_"), i));
+  return header;
+};
+
 function readSheet(wb: ExcelJS.Workbook, name: string, cols: string[], errors: string[]) {
-  const ws = wb.worksheets.find((w) => w.name.trim().toLowerCase() === name.toLowerCase());
+  // Found by name first; a sheet called something else is still taken if it has all the columns.
+  const ws = wb.worksheets.find((w) => w.name.trim().toLowerCase() === name.toLowerCase()) ?? wb.worksheets.find((w) => cols.every((c) => headerOf(w).has(c)));
   if (!ws) {
     errors.push(`The "${name}" sheet is missing.`);
     return null;
   }
-  const header = new Map<string, number>();
-  ws.getRow(1).eachCell((c, i) => header.set(text(c.value).toLowerCase().replace(/[\s-]+/g, "_"), i));
+  const header = headerOf(ws);
   const missing = cols.filter((c) => !header.has(c));
   if (missing.length) {
     errors.push(`The "${name}" sheet is missing the column(s): ${missing.join(", ")}.`);

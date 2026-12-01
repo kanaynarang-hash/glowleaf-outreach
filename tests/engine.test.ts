@@ -165,6 +165,7 @@ describe("engine", () => {
     await e.handleReply({ from: "c1@example.com", subject: "[INV-001]", text: "yes" });
     expect(out.some((m) => m.subject === "Creator outreach summary")).toBe(false);
     fail = false;
+    clock += 31_000; // the retry waits 30 s first
     await e.tick();
     expect(out.filter((m) => m.subject === "Creator outreach summary")).toHaveLength(1);
     await e.tick();

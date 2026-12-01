@@ -6,7 +6,8 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "next start",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "vitest run tests/eval.test.ts --silent=false"
   },
   "keywords": [],
   "author": "",

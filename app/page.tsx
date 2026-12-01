@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Mail = { to: string; subject: string; body: string; at: number };
+type Health = { retryQueue: number; failedSends: number; aiCallsToday: number; aiFallbacksToday: number; aiCap: number; aiCapReached: boolean; waiting: number };
+type LogLine = { at: number; invite: string; what: string };
 
 // What kind of email is it? Decides the colour of the card.
 function kind(m: Mail): [string, string] {
@@ -22,8 +24,21 @@ export default function Home() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const [file, setFile] = useState("");
+  const [replying, setReplying] = useState(false);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [log, setLog] = useState<LogLine[]>([]);
 
-  const refresh = useCallback(async () => setMails(await (await fetch("/api/outbox", { cache: "no-store" })).json()), []);
+  const refresh = useCallback(async () => {
+    const get = async (u: string) => (await fetch(u, { cache: "no-store" })).json();
+    try {
+      const [m, h, l] = await Promise.all([get("/api/outbox"), get("/api/health"), get("/api/log")]);
+      setMails(m);
+      setHealth(h);
+      setLog(l);
+    } catch {
+      /* a failed refresh keeps what is on screen and tries again in 3 seconds */
+    }
+  }, []);
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, 3000);
@@ -42,12 +57,21 @@ export default function Home() {
   async function simulate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const res = await fetch("/api/inbound", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ from: f.get("from"), subject: `Re: [${f.get("invite")}] Collaboration offer`, text: f.get("text") }),
-    });
-    setNote((await res.json()).handled ? "Reply processed. See the new pin below." : "No waiting invitation matched that invite ID.");
+    setReplying(true);
+    setNote("Reading the reply...");
+    try {
+      const res = await fetch("/api/inbound", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ from: f.get("from"), subject: `Re: [${f.get("invite")}] Collaboration offer`, text: f.get("text") }),
+      });
+      const r = await res.json();
+      setNote(r.duplicate ? "Already handled: this message was received before." : r.handled ? "Reply processed. See the new pin below." : "No waiting invitation matched that invite ID.");
+    } catch {
+      setNote("Something went wrong. Please try again.");
+    } finally {
+      setReplying(false);
+    }
     refresh();
   }
 
@@ -97,10 +121,33 @@ export default function Home() {
             <input className="field" name="invite" placeholder="Invite ID, e.g. INV-001" required />
             <input className="field" name="from" type="email" placeholder="Creator email" required />
             <textarea className="field" name="text" rows={3} placeholder="e.g. Can you do 12000?" required />
-            <div className="row"><button className="red">Send reply</button></div>
+            <div className="row"><button className="red" disabled={replying}>{replying ? "Reading..." : "Send reply"}</button></div>
           </form>
           {note && <p className="note">{note}</p>}
         </section>
+
+        {health && (
+          <section className={`card ${health.failedSends || health.aiCapReached ? "err" : ""}`}>
+            <h2>Status</h2>
+            <p>
+              {health.waiting} invitation(s) waiting for a reply. AI replies read today: {health.aiCallsToday} of {health.aiCap}
+              {health.aiCapReached ? " (limit reached: plain rules are reading replies)" : ""}. Emails waiting to retry: {health.retryQueue}. Emails that failed after 3 tries: {health.failedSends}.
+            </p>
+          </section>
+        )}
+
+        {log.length > 0 && (
+          <section className="card">
+            <h2>Why the app did that</h2>
+            <ul className="steps">
+              {[...log].reverse().slice(0, 8).map((l, i) => (
+                <li key={l.at + l.invite + i}>
+                  <b>{l.invite}</b> {l.what}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="card">
           <h2>How it works</h2>

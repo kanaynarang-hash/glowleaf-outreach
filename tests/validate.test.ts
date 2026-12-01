@@ -91,3 +91,10 @@ describe("parseWorkbook header variants", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe("parseWorkbook sheet names", () => {
+  it("finds the two sheets by their columns when they are not called Creators and Invitations", async () => {
+    const r = await parseWorkbook(await makeXlsx({ names: ["Sheet1", "Sheet2"] }));
+    expect(r.ok).toBe(true);
+  });
+});

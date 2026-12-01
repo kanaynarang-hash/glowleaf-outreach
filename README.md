@@ -12,11 +12,16 @@ Upload an Excel of creators and invitations; the app emails each creator an offe
 - `POST /api/inbound` - `{ "from", "subject": "Re: [INV-001] ...", "text" }` (a creator reply).
 - `POST /api/tick` - sends due reminders / marks no response / sends the summary. Call it on a timer.
 - `GET /api/outbox` - every email sent (or logged in dry-run).
+- `GET /api/health` - failed sends, emails waiting to retry, AI calls today against the daily cap. `GET /api/log` - what the app decided and why.
+- `POST /api/inbound` also takes an optional `message_id`; the same id twice is handled once.
 
 ## Run
 ```
 npm install
-npm test
+npm test        # unit tests
+npm run eval    # eval table with a pass/fail report card (add EVAL_LIVE=1 and the AI settings to test the AI model)
 npm run dev
 ```
 Settings are in `.env.example`.
+
+Operating notes, kill switches and known limits: `docs/OPERATIONS.md`.
