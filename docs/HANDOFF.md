@@ -35,6 +35,11 @@ Goal: live Vercel link + public GitHub repo + demo video, submitted via the "AI 
 - DECIDED 28 Nov: no domain use; real emails go ONLY to Kanay's personal Gmail (the Resend account address) from Glowleaf <onboarding@resend.dev>. Test email showed Delivered in Resend. Vercel prod env set: RESEND_API_KEY, MAIL_FROM, MAIL_ALLOW (his Gmail); deployed and verified live. For the demo put his Gmail in the Excel as creator and manager email (local file sample/Glowleaf_Demo_Gmail.xlsx, not in the repo). Key file: glowleaf/.env.resend (0600, git-ignored).
 - His Resend account also has a verified domain used by another project; Kanay said NO to using it. Without a domain, onboarding@resend.dev can only email the Resend account's own address (verified in Resend docs). Safe-list code: lib/mailer.ts (MAIL_ALLOW). Other creator addresses stay logged only.
 
+## 1 Dec 2026 check (Google Docs "AI Granola Notes" + "AI Granola Transcripts", last session in them = AI 28 Nov)
+- Today is 1 Dec: the announced deadline (30 Nov 11:59 PM) has PASSED. My records show the demo video and the Google Form were never done (parked); whether Kanay submitted is NOT known. If not submitted: submit now and tell Mihirr's team why.
+- Confirmed in the 28 Nov session (notes + transcript): a test/run case is UPLOADED into the build using supplied templates (our Excel upload fits); positive cases must pass (15), negative cases must be rejected (15), execution without errors (20), AI checks the link opens without login (10); video = screen recording, muted is fine, no voiceover (20); components map is a separate event. Deadline was "not confirmed" in class; the announcement afterwards set 30 Nov.
+- Not read: the earlier sessions inside the 439k-character transcripts doc (only the 28 Nov part and keyword hits).
+
 ## Parked
 - Demo video (Kanay, 28 Nov: "park the video"). Do not raise again unless he does. Steps when he is ready: see item 1 below.
 
